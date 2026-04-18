@@ -1,66 +1,81 @@
 import axios from 'axios'
+import API_URL from '../api'
 import React, { useEffect, useState } from 'react'
-import { addtoCart } from './cartSlicer'
-import { useDispatch } from 'react-redux'
+import { addtoCart, incrementQuantity, decrementQuantity } from './cartSlicer'
+import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
+import { showToast } from './toastSlicer'
 
 function All() {
+    const [all, setAll] = useState([])
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
+    const cartItems = useSelector((state) => state.cart.cartItems);
+    const admin = localStorage.getItem("adminname");
 
-    const[all, setAll] = useState([])
+    useEffect(() => {
+        axios.get(`${API_URL}/products`)
+            .then((res) => setAll(res.data))
+            .catch((error) => console.log(error))
+    }, [])
 
-    let dispatch = useDispatch()
+    const getCartItem = (id) => cartItems.find(item => item.id === id);
 
-    function loadProducts(){
-        axios.get("http://localhost:4000/products")
-        .then((res)=>{
-            setAll(res.data)
-        })
-        .catch((error)=>console.log(error))
-    }
+    const handleAddToCart = (p) => {
+        dispatch(addtoCart(p));
+        dispatch(showToast({ message: `${p.title} added to basket!` }));
+    };
 
-    useEffect(()=>{
-        loadProducts()
-    },[])
+    return (
+        <div className='container my-4'>
+            <div className='d-flex justify-content-between align-items-center mb-4 border-bottom pb-2'>
+                <h2 className='fw-bold text-success'>All Products <span className='text-muted fs-5'>({all.length} items)</span></h2>
+            </div>
 
-
-
-  return (
-    <div className='container mt-2'>
-
-        <h1>All Products</h1>
-
-        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti excepturi facilis atque cupiditate qui modi ad ab eaque nemo tempore quam optio corporis at molestias architecto, ut maxime veritatis quo, nobis illo fuga non a. Sapiente nostrum dolorem reprehenderit deserunt?</p>
-
-        <div className="row">
-            {
-                all.map((p)=>
-                <div className="col-lg-3 mt-2">
-                    <div className="card shadow ">
-                        <img src={p.thumbnail} className='bg-info-subtle' alt="Image" />
-                        <div className="card-header bg-info-subtle">
-                            <h6>{p.title}</h6>
+            <div className="row g-4">
+                {all.map((p) => {
+                    const itemInCart = getCartItem(p.id);
+                    return (
+                        <div className="col-6 col-md-4 col-lg-3" key={p.id}>
+                            <div className="card h-100 product-card shadow-sm border-0 rounded-3">
+                                <div className='product-img-container'>
+                                    <img src={p.thumbnail} className='img-fluid' alt={p.title} loading="lazy" />
+                                </div>
+                                <div className="card-body p-3">
+                                    <p className='text-muted small mb-1 text-uppercase'>{p.category}</p>
+                                    <h6 className='product-title mb-2 text-dark'>{p.title}</h6>
+                                    <div className='rating-badge text-success fw-bold mb-2' style={{display:'inline-block'}}>
+                                        {p.rating} <i className="bi bi-star-fill small"></i>
+                                    </div>
+                                    <div className='d-flex justify-content-between align-items-center mt-3'>
+                                        <span className='price-text'>&#8377; {p.price}</span>
+                                        
+                                        {admin ? (
+                                            <button className='btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm' onClick={() => navigate(`/products?edit=${p.id}`)}>
+                                                EDIT <i className="bi bi-pencil-square ms-1"></i>
+                                            </button>
+                                        ) : (
+                                            itemInCart ? (
+                                                <div className="btn-group btn-group-sm border border-success rounded-pill overflow-hidden">
+                                                    <button className="btn btn-white border-0 px-2" onClick={() => dispatch(decrementQuantity(p.id))}>-</button>
+                                                    <span className="px-2 fw-bold text-success align-self-center">{itemInCart.quantity}</span>
+                                                    <button className="btn btn-white border-0 px-2" onClick={() => dispatch(incrementQuantity(p.id))}>+</button>
+                                                </div>
+                                            ) : (
+                                                <button className='btn btn-success btn-sm rounded-pill px-3 fw-bold' onClick={() => handleAddToCart(p)}>
+                                                    ADD <i className="bi bi-plus"></i>
+                                                </button>
+                                            )
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div className="card-body">
-                            <dt >Price</dt>
-                            <dd className='fw-bold'>&#8377; {p.price}</dd>
-
-                            <dt>Category</dt>
-                            <dd className='text-capitalize'>{p.category}</dd>
-
-                            <dt>Rating</dt>
-                            <dd className='badge bg-success'>{p.rating}</dd>
-                        </div>
-
-                        <div className="card-footer bg-info-subtle">
-                            <button className='btn btn-sm btn-primary' onClick={()=>{dispatch(addtoCart(p))}}>Add To  Cart</button>
-                        </div>
-                    </div>
-                </div>
-            )
-            }
+                    )
+                })}
+            </div>
         </div>
-
-    </div>
-  )
+    )
 }
 
 export default All

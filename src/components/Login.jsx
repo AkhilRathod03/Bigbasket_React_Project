@@ -1,70 +1,66 @@
 import React, { useState } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { showToast } from './toastSlicer'
+import API_URL from '../api'
 
 function Login() {
-
-    const [admin, setAdmin] = useState({
-        adminname: "",
-        password: ""
-    })
+    const [admin, setAdmin] = useState({ adminname: "", password: "" })
     let navigate = useNavigate();
+    const dispatch = useDispatch();
 
     function handleChange(e) {
-        setAdmin({
-            ...admin,
-            [e.target.name]: e.target.value
-        })
+        setAdmin({ ...admin, [e.target.name]: e.target.value })
     }
 
     function handleSubmit(e) {
-
         e.preventDefault();
-
-        axios.get("http://localhost:4000/admin")
+        axios.get(`${API_URL}/admin`)
         .then((res) => {
-
-            if (
-                admin.adminname.trim() === res.data.adminname &&
-                admin.password === res.data.password
-            ) {
+            // MockAPI returns an array, so we check for the first element or find the matching admin
+            const adminData = Array.isArray(res.data) ? res.data[0] : res.data;
+            if (admin.adminname === adminData.adminname && admin.password === adminData.password) {
                 localStorage.setItem("adminname", admin.adminname);
+                dispatch(showToast({ message: "Admin Login Successful!" }))
                 navigate("/dashboard");
+            } else {
+                // REMOVED REDIRECT - STAY ON PAGE
+                dispatch(showToast({ message: "Invalid Admin Credentials!", type: "error" }))
             }
-            else {
-                navigate("/error");
-            }
-
+        })
+        .catch(error => {
+            console.log(error);
+            dispatch(showToast({ message: "Server Error! Check API connection.", type: "error" }))
         })
     }
 
     return (
-        <div>
-            {/* <pre>
-                {
-                    JSON.stringify(admin)
-                }
-            </pre> */}
-
-            <form className='shadow border p-4  m-auto mt-5' style={{ width: "400px" }} onSubmit={handleSubmit}>
-                <div className='mb-4'>
-                    <h3 className='text-dark'>Login Here</h3>
+        <div className='auth-page-wrapper'>
+            <div className="auth-card shadow-lg">
+                <div className="auth-card-header">
+                    <i className="bi bi-person-lock text-success"></i>
+                    <h3 className="fw-bold mb-0">Admin Portal</h3>
+                    <small className="opacity-75">Secure access for management</small>
                 </div>
+                <div className="auth-card-body">
+                    <form onSubmit={handleSubmit}>
+                        <div className="auth-input-group">
+                            <i className="bi bi-person-fill"></i>
+                            <input type='text' placeholder='Admin Name' name="adminname" className='form-control auth-input' onChange={handleChange} value={admin.adminname} required />
+                        </div>
 
-                <div className='mt-2'>
-                    <input type='text' placeholder='Admin Name' name="adminname" className='form-control' onChange={handleChange} value={admin.adminname} />
+                        <div className="auth-input-group">
+                            <i className="bi bi-shield-lock-fill"></i>
+                            <input type='password' placeholder='Password' name="password" className='form-control auth-input' onChange={handleChange} value={admin.password} required />
+                        </div>
+
+                        <button type='submit' className='btn btn-success w-100 auth-btn shadow-sm'>
+                            Login to Dashboard
+                        </button>
+                    </form>
                 </div>
-
-                <div className='mt-2'>
-                    <input type='password' placeholder='Password' name="password" className='form-control' onChange={handleChange} value={admin.password} />
-                </div>
-
-                <div className='mt-2'>
-                    <input type='submit' value="Login" className='btn btn-primary w-100' />
-                </div>
-
-            </form>
-
+            </div>
         </div>
     )
 }
