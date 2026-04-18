@@ -16,23 +16,20 @@ function Login() {
 
     function handleSubmit(e) {
         e.preventDefault();
-        axios.get(`${API_URL}/admin`)
-        .then((res) => {
-            // MockAPI returns an array, so we check for the first element or find the matching admin
-            const adminData = Array.isArray(res.data) ? res.data[0] : res.data;
-            if (admin.adminname === adminData.adminname && admin.password === adminData.password) {
-                localStorage.setItem("adminname", admin.adminname);
-                dispatch(showToast({ message: "Admin Login Successful!" }))
-                navigate("/dashboard");
-            } else {
-                // REMOVED REDIRECT - STAY ON PAGE
-                dispatch(showToast({ message: "Invalid Admin Credentials!", type: "error" }))
-            }
-        })
-        .catch(error => {
-            console.log(error);
-            dispatch(showToast({ message: "Server Error! Check API connection.", type: "error" }))
-        })
+        
+        // Hardcoded Admin Credentials to save MockAPI resource space
+        const VALID_ADMIN = {
+            adminname: "akhil",
+            password: "123456"
+        };
+
+        if (admin.adminname === VALID_ADMIN.adminname && admin.password === VALID_ADMIN.password) {
+            localStorage.setItem("adminname", admin.adminname);
+            dispatch(showToast({ message: "Admin Login Successful!" }));
+            navigate("/dashboard");
+        } else {
+            dispatch(showToast({ message: "Invalid Admin Credentials!", type: "error" }));
+        }
     }
 
     return (
